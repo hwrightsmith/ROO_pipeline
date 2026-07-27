@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.claude/
+
+# Raw data stays local — CSVs/FITS are large and regenerated, not versioned
+data/*
+!data/.gitkeep
+
+output/
