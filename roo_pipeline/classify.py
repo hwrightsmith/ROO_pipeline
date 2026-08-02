@@ -10,8 +10,6 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from astropy.coordinates import SkyCoord
-from astropy import units as u
 
 
 @dataclass
@@ -50,9 +48,17 @@ class ThresholdSchedule:
 
 
 def angular_separation_arcsec(ra1, dec1, ra2, dec2) -> np.ndarray:
-    c1 = SkyCoord(ra=np.asarray(ra1) * u.deg, dec=np.asarray(dec1) * u.deg)
-    c2 = SkyCoord(ra=np.asarray(ra2) * u.deg, dec=np.asarray(dec2) * u.deg)
-    return c1.separation(c2).arcsec
+    """Matches Kevin Yang's formula (ASRC paper eq. 4): sqrt(dRA^2 + dDEC^2) in
+    arcsec, with no cos(DEC) scaling on the RA term. Technically not the true
+    great-circle separation away from the celestial equator, but QZS-3 sits at
+    ~5-6 deg DEC here (cos(6 deg) ~= 0.9945), so the gap from the correct
+    formula is well under 1% for this target - kept for consistency with his
+    established methodology. Flagged for Brett to confirm.
+    """
+    ra1, dec1, ra2, dec2 = np.asarray(ra1), np.asarray(dec1), np.asarray(ra2), np.asarray(dec2)
+    d_ra_arcsec = (ra2 - ra1) * 3600
+    d_dec_arcsec = (dec2 - dec1) * 3600
+    return np.sqrt(d_ra_arcsec**2 + d_dec_arcsec**2)
 
 
 def classify(df: pd.DataFrame, timestamp_col: str, separation_col: str,
