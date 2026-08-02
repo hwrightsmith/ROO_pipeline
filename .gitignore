@@ -9,3 +9,6 @@ data/*
 !data/.gitkeep
 
 output/
+
+# Auto-downloaded by skyfield on first run, ~17MB — not source, don't version it
+de421.bsp
