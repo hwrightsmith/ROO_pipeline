@@ -57,9 +57,12 @@ def run(angles_path: str, overview_path: str, out_dir: str, sp3_glob: str = EPHE
         track = load_satellite_track(sp3_paths, QZS3_SATELLITE_ID)
 
         # separation_arcsec isn't used to filter anything here — the
-        # pixel_score cleaning above already does that job. It's kept as
-        # supporting evidence: how far each kept detection sits from the
-        # independently-computed true satellite position, in arcseconds.
+        # pixel_score cleaning above already does that job. Truth_RA/Truth_DEC
+        # and separation_arcsec are both written out as plain columns (not
+        # just used internally) so the independently-computed true position
+        # sits right next to the measured one in every output file — lets you
+        # write your own Excel formula against real numbers and check it
+        # against our value, rather than trusting a black-box column.
         shifted_times = cleaned["Date-obs_corrected_midexp"] + pd.to_timedelta(
             CAMERA_LATENCY_MS, unit="ms"
         )
@@ -67,6 +70,8 @@ def run(angles_path: str, overview_path: str, out_dir: str, sp3_glob: str = EPHE
         truth_ra, truth_dec = ecef_to_topocentric_radec(
             pos["x_km"].values, pos["y_km"].values, pos["z_km"].values, shifted_times
         )
+        cleaned["Truth_RA"] = truth_ra
+        cleaned["Truth_DEC"] = truth_dec
         cleaned["separation_arcsec"] = angular_separation_arcsec(
             cleaned["RA_corrected"], cleaned["DEC_corrected"], truth_ra, truth_dec
         )
