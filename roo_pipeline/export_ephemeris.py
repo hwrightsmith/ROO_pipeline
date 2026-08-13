@@ -32,7 +32,7 @@ def run(sp3_glob: str, out_path: str, satellite_id: str = QZS3_SATELLITE_ID,
     track = load_satellite_track(sp3_paths, satellite_id)
 
     if times_csv:
-        times_df = pd.read_csv(times_csv)
+        times_df = pd.read_excel(times_csv) if times_csv.lower().endswith((".xlsx", ".xls")) else pd.read_csv(times_csv)
         times = pd.to_datetime(times_df[timestamp_col]).drop_duplicates().reset_index(drop=True)
         pos = interpolate_track(track, times)
         query_times = times
