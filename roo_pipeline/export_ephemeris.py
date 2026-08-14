@@ -32,24 +32,20 @@ def run(sp3_glob: str, out_path: str, satellite_id: str = QZS3_SATELLITE_ID,
     track = load_satellite_track(sp3_paths, satellite_id)
 
     if times_csv:
-        times_df = pd.read_excel(times_csv) if times_csv.lower().endswith((".xlsx", ".xls")) else pd.read_csv(times_csv)
-        times = pd.to_datetime(times_df[timestamp_col]).drop_duplicates().reset_index(drop=True)
-        pos = interpolate_track(track, times)
-        query_times = times
+        # Keep every original column (XPOS, YPOS, measured RA/DEC, etc.) and
+        # just add the truth columns onto the end, so measured and truth
+        # sit side by side in the same row, ready to compare in Excel.
+        result = pd.read_excel(times_csv) if times_csv.lower().endswith((".xlsx", ".xls")) else pd.read_csv(times_csv)
+        query_times = pd.to_datetime(result[timestamp_col])
+        pos = interpolate_track(track, query_times)
     else:
-        pos = track[["x_km", "y_km", "z_km"]].reset_index(drop=True)
-        query_times = track["time_utc"].reset_index(drop=True)
+        result = track[["time_utc", "x_km", "y_km", "z_km"]].reset_index(drop=True)
+        query_times = result["time_utc"]
+        pos = result[["x_km", "y_km", "z_km"]]
 
     ra, dec = ecef_to_topocentric_radec(pos["x_km"].values, pos["y_km"].values, pos["z_km"].values, query_times)
-
-    result = pd.DataFrame({
-        "time_utc": query_times,
-        "x_km": pos["x_km"].values,
-        "y_km": pos["y_km"].values,
-        "z_km": pos["z_km"].values,
-        "Truth_RA": ra,
-        "Truth_DEC": dec,
-    })
+    result["Truth_RA"] = ra
+    result["Truth_DEC"] = dec
 
     out_dir = os.path.dirname(out_path)
     if out_dir:
